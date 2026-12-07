@@ -4,6 +4,8 @@
 // gånger (t.ex. kryssmärket i en triangelbana) blir två rader med samma
 // position, så att computeLegs() i CourseEditor ger rätt ben.
 
+import { calcBearing, calcDistanceMeters } from './geo'
+
 const R = 6371000
 const toRad = (d) => (d * Math.PI) / 180
 const toDeg = (r) => (r * 180) / Math.PI
@@ -88,6 +90,25 @@ export const TEMPLATES = {
       ]
     },
   },
+}
+
+// Punkter i rundningsordning → ben med längd och bentyp.
+export function pointsToLegs(points, wind) {
+  const legs = []
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    const bearing = calcBearing(a.lat, a.lon, b.lat, b.lon)
+    legs.push({ distance: calcDistanceMeters(a.lat, a.lon, b.lat, b.lon), bearing, type: legType(bearing, wind) })
+  }
+  return legs
+}
+
+// Mallens ben för ett givet kryssben, oberoende av plats (bentyperna beror
+// bara på vinkeln mot vinden).
+export function templateLegs(templateKey, length) {
+  const wind = 0
+  return pointsToLegs(TEMPLATES[templateKey].build({ lat: 58, lon: 12 }, wind, length), wind)
 }
 
 const COMPASS = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSV', 'SV', 'VSV', 'V', 'VNV', 'NV', 'NNV']

@@ -1,10 +1,13 @@
 import { useRef } from 'react'
-import { TEMPLATES, compassName, normalizeDeg } from '../lib/courseTemplates'
+import { TEMPLATES, compassName, normalizeDeg, templateLegs } from '../lib/courseTemplates'
 import { formatDistance } from '../lib/geo'
+import { BOAT_CLASSES, courseMinutes, formatMinutes, withDerivedLength } from '../lib/raceTime'
 
 // Banväljare: bantyp, vindriktning (dra i kompassen eller använd knapparna)
-// och kryssbenets längd. Själva förhandsvisningen ritas på kartan i
-// CourseEditor; den här panelen äger bara inställningarna.
+// och banans storlek — antingen kryssbenets längd direkt, eller önskad
+// seglingstid för en båttyp vid given vindstyrka (då räknas längden ut).
+// Själva förhandsvisningen ritas på kartan i CourseEditor; den här panelen
+// äger bara inställningarna.
 
 function WindDial({ value, onChange, t }) {
   const ref = useRef(null)
@@ -74,8 +77,12 @@ function WindDial({ value, onChange, t }) {
 }
 
 export default function CoursePlanner({ settings, onChange, anchor, existingCount, onApply, applying, t }) {
-  const { template, wind, length } = settings
-  const set = (patch) => onChange({ ...settings, ...patch })
+  const { template, wind, length, sizeMode, boatClass, windSpeed, targetMinutes } = settings
+  const set = (patch) => onChange(withDerivedLength({ ...settings, ...patch }))
+  const legs = templateLegs(template, length)
+  const total = legs.reduce((s, l) => s + l.distance, 0)
+  const estimate = courseMinutes(legs, boatClass, windSpeed)
+  const clamped = sizeMode === 'time' && targetMinutes >= 5 && estimate != null && Math.abs(estimate - targetMinutes) > 1
 
   const chip = (active) => ({
     padding: '0.45rem 0.8rem', borderRadius: '999px', cursor: 'pointer', fontSize: '0.85rem',
@@ -120,13 +127,75 @@ export default function CoursePlanner({ settings, onChange, anchor, existingCoun
             <button type="button" style={small} onClick={() => set({ wind: normalizeDeg(wind + 10) })}>10° ⟳</button>
           </div>
           <label style={{ display: 'block', fontSize: '0.8rem', color: t.colors.textMuted, marginBottom: '0.2rem' }}>
-            Kryssbenets längd: <strong style={{ color: t.colors.text }}>{formatDistance(length)}</strong>
+            Vindstyrka: <strong style={{ color: t.colors.text }}>{windSpeed} m/s</strong>
           </label>
           <input
-            type="range" min="200" max="3700" step="50" value={length}
-            onChange={(e) => set({ length: Number(e.target.value) })}
+            type="range" min="2" max="12" step="1" value={windSpeed}
+            onChange={(e) => set({ windSpeed: Number(e.target.value) })}
             style={{ width: '100%', accentColor: t.colors.primary }}
+            aria-label="Vindstyrka i meter per sekund"
           />
+        </div>
+      </div>
+
+      {/* Banans storlek */}
+      <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: `1px solid ${t.colors.border}` }}>
+        <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.8rem' }}>
+          <button type="button" onClick={() => set({ sizeMode: 'length' })} style={{ ...chip(sizeMode !== 'time'), flex: 1 }}>
+            📏 Ange längd
+          </button>
+          <button type="button" onClick={() => set({ sizeMode: 'time' })} style={{ ...chip(sizeMode === 'time'), flex: 1 }}>
+            ⏱ Ange önskad tid
+          </button>
+        </div>
+
+        {sizeMode === 'time' ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+            <label style={{ fontSize: '0.8rem', color: t.colors.textMuted }}>
+              Båttyp
+              <select
+                value={boatClass}
+                onChange={(e) => set({ boatClass: e.target.value })}
+                style={{ display: 'block', width: '100%', marginTop: '0.2rem', padding: '0.45rem', borderRadius: t.radius.sm, border: `1px solid ${t.colors.border}`, fontSize: '0.95rem' }}
+              >
+                {Object.entries(BOAT_CLASSES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+              </select>
+            </label>
+            <label style={{ fontSize: '0.8rem', color: t.colors.textMuted }}>
+              Önskad bantid (min)
+              <input
+                type="number" inputMode="numeric" min="5" max="240" step="5"
+                value={targetMinutes}
+                onChange={(e) => set({ targetMinutes: e.target.value === '' ? '' : Number(e.target.value) })}
+                style={{ display: 'block', width: '100%', marginTop: '0.2rem', padding: '0.45rem', borderRadius: t.radius.sm, border: `1px solid ${t.colors.border}`, fontSize: '0.95rem' }}
+              />
+            </label>
+          </div>
+        ) : (
+          <>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: t.colors.textMuted, marginBottom: '0.2rem' }}>
+              Kryssbenets längd: <strong style={{ color: t.colors.text }}>{formatDistance(length)}</strong>
+            </label>
+            <input
+              type="range" min="200" max="3700" step="50" value={Math.min(length, 3700)}
+              onChange={(e) => set({ length: Number(e.target.value) })}
+              style={{ width: '100%', accentColor: t.colors.primary }}
+            />
+          </>
+        )}
+
+        <div style={{
+          marginTop: '0.8rem', padding: '0.6rem 0.8rem', borderRadius: t.radius.sm,
+          background: t.colors.surfaceBlue, fontSize: '0.85rem', color: t.colors.text, lineHeight: 1.5,
+        }}>
+          Kryssben <strong>{formatDistance(length)}</strong> · total <strong>{formatDistance(total)}</strong>
+          <br />
+          ≈ <strong>{formatMinutes(estimate)}</strong> för {BOAT_CLASSES[boatClass]?.label} i {windSpeed} m/s
+          {clamped && (
+            <span style={{ display: 'block', color: t.colors.warning, fontWeight: 600 }}>
+              Önskad tid kräver en bana utanför 100 m–5 nm, så längden är begränsad.
+            </span>
+          )}
         </div>
       </div>
 

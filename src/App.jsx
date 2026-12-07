@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AuthProvider, useAuth } from './lib/AuthContext'
 import { supabase } from './lib/supabaseClient'
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 import ClubPicker from './pages/ClubPicker'
 import CourseList from './pages/CourseList'
 import CourseEditor from './pages/CourseEditor'
@@ -18,6 +19,9 @@ function AuthedApp() {
 
 function Shell() {
   const { session, loading } = useAuth()
+  // Utloggade ser först den publika startsidan; ?login går direkt till
+  // inloggningen.
+  const [showLogin, setShowLogin] = useState(() => new URLSearchParams(window.location.search).has('login'))
 
   if (loading) {
     return (
@@ -27,7 +31,11 @@ function Shell() {
     )
   }
 
-  if (!session) return <Login />
+  if (!session) {
+    return showLogin
+      ? <Login onBack={() => setShowLogin(false)} />
+      : <Landing onStart={() => { setShowLogin(true); window.scrollTo(0, 0) }} />
+  }
 
   return (
     <>

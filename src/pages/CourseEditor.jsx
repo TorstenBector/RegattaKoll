@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabaseClient'
 import { getTheme } from '../theme'
 import { loadLeaflet, OSM_TILE_URL, OSM_ATTRIBUTION, SAT_TILE_URL, SAT_ATTRIBUTION, SEAMAP_TILE_URL, SEAMAP_ATTRIBUTION } from '../lib/leaflet'
 import { calcBearing, calcDistanceMeters, formatBearing, formatDistance } from '../lib/geo'
-import { TEMPLATES, LEG_COLOR, legType, compassName } from '../lib/courseTemplates'
+import { TEMPLATES, LEG_COLOR, legType, compassName, pointsToLegs } from '../lib/courseTemplates'
+import { withDerivedLength } from '../lib/raceTime'
 import MarkNavigator from '../components/MarkNavigator'
 import CoursePlanner from '../components/CoursePlanner'
 import CalcPreview from '../components/CalcPreview'
@@ -92,12 +93,17 @@ function uniqueByPosition(points) {
 
 const windKey = (courseId) => `regattakoll:plan:${courseId}`
 
+const DEFAULT_PLAN = {
+  template: 'triangel', wind: 225, length: 1000,
+  windSpeed: 6, sizeMode: 'length', boatClass: 'laser', targetMinutes: 45,
+}
+
 function loadPlan(courseId) {
   try {
     const saved = JSON.parse(localStorage.getItem(windKey(courseId)))
-    if (saved && TEMPLATES[saved.template]) return { template: 'triangel', wind: 225, length: 1000, ...saved }
+    if (saved && TEMPLATES[saved.template]) return { ...DEFAULT_PLAN, ...saved }
   } catch { /* ogiltig/saknas */ }
-  return { template: 'triangel', wind: 225, length: 1000 }
+  return DEFAULT_PLAN
 }
 
 export default function CourseEditor({ courseId, onBack }) {
@@ -422,7 +428,16 @@ export default function CourseEditor({ courseId, onBack }) {
           </div>
         )}
 
-        <CalcPreview />
+        <CalcPreview
+          legs={previewPoints
+            ? pointsToLegs(previewPoints, plan.wind)
+            : legs.map((l) => ({ distance: l.distance, type: legType(l.bearing, plan.wind) }))}
+          windSpeed={plan.windSpeed}
+          onWindSpeedChange={(ms) => setPlan((p) => withDerivedLength({ ...p, windSpeed: ms }))}
+          windDir={plan.wind}
+          highlight={plan.boatClass}
+          courseLabel={previewPoints ? `${TEMPLATES[plan.template].label} (förhandsvisning)` : course.name}
+        />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.6rem' }}>
           <h3 style={{ color: t.colors.primary, fontSize: '1rem', margin: 0 }}>Bojar</h3>

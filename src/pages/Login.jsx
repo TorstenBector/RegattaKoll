@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { theme as t } from '../theme'
 
-export default function Login() {
+export default function Login({ onBack }) {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState(null)
@@ -72,6 +72,15 @@ export default function Login() {
               <p style={{ color: t.colors.danger, fontSize: '0.85rem', marginTop: '0.8rem' }}>{error}</p>
             )}
           </form>
+        )}
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            style={{ marginTop: '1.2rem', background: 'none', border: 'none', color: t.colors.textMuted, fontSize: '0.85rem', cursor: 'pointer' }}
+          >
+            ← Vad är RegattaKoll?
+          </button>
         )}
       </div>
     </div>
