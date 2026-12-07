@@ -62,7 +62,28 @@ const CSS = `
   .rk-section { padding: 48px 0; }
   .rk-hero-art { max-width: 340px; }
 }
+.rk-shots { display: flex; gap: 28px; justify-content: center; }
+.rk-shot { flex: 0 0 auto; width: 250px; margin: 0; text-align: center; }
+.rk-phone { background: #0A1F33; border-radius: 34px; padding: 10px; box-shadow: 0 18px 40px rgba(10,31,51,.28); position: relative; }
+.rk-phone::before { content: ''; position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 64px; height: 6px; border-radius: 3px; background: #1F3A55; z-index: 1; }
+.rk-phone img { display: block; width: 100%; aspect-ratio: 390 / 820; object-fit: cover; object-position: top; border-radius: 26px; background: #EEF3F7; }
+.rk-shot figcaption { margin-top: 14px; }
+.rk-shot figcaption strong { display: block; color: ${NAVY_DARK}; font-size: 1rem; margin-bottom: 4px; }
+.rk-shot figcaption span { color: #4A6478; font-size: .88rem; line-height: 1.45; }
+.rk-swipe-hint { display: none; text-align: center; color: #7A8FA0; font-size: .82rem; margin-top: 6px; }
+@media (max-width: 820px) {
+  .rk-shots { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 24px; margin: 0 -20px; scrollbar-width: none; }
+  .rk-shots::-webkit-scrollbar { display: none; }
+  .rk-shot { width: 74vw; max-width: 280px; scroll-snap-align: center; }
+  .rk-swipe-hint { display: block; }
+}
 `
+
+const SHOTS = [
+  { img: '/img/app-karta.webp', title: 'Banan på kartan', text: 'Märken, ben och vindriktning direkt på sjökortet, med beräknad seglingstid per båttyp.', alt: 'RegattaKoll i mobilen: triangelbana utlagd på Sävelången med färgkodade ben' },
+  { img: '/img/app-banvaljare.webp', title: 'Banväljaren', text: 'Välj bantyp, vrid efter vinden och ange önskad bantid – längden räknas fram.', alt: 'Banväljaren med vindros, vindstyrka och önskad bantid 50 minuter för Optimist' },
+  { img: '/img/app-seglingstid.webp', title: 'Seglingstid & bojar', text: 'Tid per båtklass, kurva mot vindstyrka och bäring och distans för varje ben.', alt: 'Beräknad seglingstid per båtklass och lista över bojar med kurs och distans' },
+]
 
 // Illustration: triangelbana på vatten med vindpil, märken och båtar.
 function CourseArt() {
@@ -186,6 +207,23 @@ export default function Landing({ onStart }) {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="rk-section">
+        <div className="rk-wrap">
+          <p className="rk-label">I appen</p>
+          <h2>Så ser det ut i mobilen</h2>
+          <p className="rk-sub">Exempel från en bana på Sävelången – vind från VNV, 4 m/s och 50 minuter för Optimistjollarna.</p>
+          <div className="rk-shots">
+            {SHOTS.map((s) => (
+              <figure key={s.img} className="rk-shot">
+                <div className="rk-phone"><img src={s.img} alt={s.alt} loading="lazy" width="390" height="820" /></div>
+                <figcaption><strong>{s.title}</strong><span>{s.text}</span></figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="rk-swipe-hint">← Svep för fler bilder →</p>
         </div>
       </section>
 
